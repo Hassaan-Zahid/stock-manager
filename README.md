@@ -1,6 +1,6 @@
 # Stock Manager API
 
-A Laravel application for managing and analyzing stock price data with background processing capabilities.
+A Laravel application for managing and analyzing stock price data with background processing capabilities, built using modern Laravel best practices and SOLID principles.
 
 ## Features
 
@@ -9,12 +9,70 @@ A Laravel application for managing and analyzing stock price data with backgroun
 - **Web Interface**: User-friendly form for uploading stock data
 - **Docker Support**: Easy deployment with Docker and Docker Compose
 - **RESTful APIs**: Complete API documentation with Postman collection
+- **Clean Architecture**: Service layer, repository pattern, and proper separation of concerns
+- **SOLID Principles**: Maintainable and extensible codebase following best practices
 
 ## Requirements
 
 - PHP 8.2+
 - MySQL 8.0+
 - Composer
+
+## Architecture
+
+This application follows Laravel best practices with a clean architecture:
+
+### **Service Layer**
+- `StockPriceService`: Business logic for stock price analysis
+- `FileUploadService`: File upload and processing logic
+
+### **Repository Pattern**
+- `StockPriceRepository`: Data access layer for stock price operations
+- Database abstraction for better testability and maintainability
+
+### **Form Requests**
+- `CompareDatesRequest`: Validation for date comparison endpoints
+- `PeriodChangeRequest`: Validation for period change endpoints
+- `StockUploadRequest`: File upload validation with custom messages
+
+### **API Resources**
+- `StockPriceComparisonResource`: Consistent response formatting
+- `ImportStatusResource`: Import status data formatting
+- `FileUploadResource`: Upload response formatting
+
+### **Custom Exceptions**
+- `StockDataNotFoundException`: Specific exception for missing stock data
+
+## Project Structure
+
+```
+app/
+├── Http/
+│   ├── Controllers/
+│   │   ├── StockApiController.php      # API endpoints for stock analysis
+│   │   └── StockUploadController.php   # File upload endpoints
+│   ├── Requests/
+│   │   ├── CompareDatesRequest.php     # Validation for date comparisons
+│   │   ├── PeriodChangeRequest.php     # Validation for period changes
+│   │   └── StockUploadRequest.php      # File upload validation
+│   └── Resources/
+│       ├── StockPriceComparisonResource.php  # API response formatting
+│       ├── ImportStatusResource.php          # Import status formatting
+│       └── FileUploadResource.php            # Upload response formatting
+├── Services/
+│   ├── StockPriceService.php          # Business logic for stock analysis
+│   └── FileUploadService.php          # File upload and processing
+├── Repositories/
+│   └── StockPriceRepository.php       # Data access layer
+├── Exceptions/
+│   └── StockDataNotFoundException.php # Custom exception for missing data
+├── Jobs/
+│   └── ImportStockPricesJob.php       # Background job for file processing
+├── Imports/
+│   └── StockPricesImport.php          # Excel import logic
+└── Models/
+    └── StockPrice.php                 # Eloquent model
+```
 
 ## Quick Start with Docker
 
@@ -112,10 +170,14 @@ GET /api/compare-dates?company=Dummy Company&from_date=2024-01-01&to_date=2024-1
 **Response:**
 ```json
 {
-  "from_price": 150.25,
-  "to_price": 175.50,
-  "change": 25.25,
-  "percentage_change": 16.81
+  "from_date": "2023-12-29T00:00:00.000000Z",
+  "to_date": "2024-12-31T00:00:00.000000Z",
+  "from_price": 109.38,
+  "to_price": 146.09,
+  "change": 36.71,
+  "percentage_change": 33.56,
+  "formatted_change": "+36.71",
+  "formatted_percentage": "+33.56%"
 }
 ```
 
@@ -129,12 +191,14 @@ GET /api/period-change?company=Dummy Company&period=1Y
 **Response:**
 ```json
 {
-  "from_date": "2023-10-02",
-  "to_date": "2024-10-02",
-  "from_price": 120.50,
-  "to_price": 175.50,
-  "change": 55.00,
-  "percentage_change": 45.64
+  "from_date": "2024-10-03T00:00:00.000000Z",
+  "to_date": "2025-04-30T00:00:00.000000Z",
+  "from_price": 127.45,
+  "to_price": 161.84,
+  "change": 34.39,
+  "percentage_change": 26.98,
+  "formatted_change": "+34.39",
+  "formatted_percentage": "+26.98%"
 }
 ```
 
@@ -151,7 +215,11 @@ file: [Excel file]
 **Response:**
 ```json
 {
-  "message": "File uploaded, processing in background."
+  "message": "File uploaded, processing in background.",
+  "file_name": "1640995200_stock_data.xlsx",
+  "file_path": "uploads/1640995200_stock_data.xlsx",
+  "upload_timestamp": "2025-10-03T12:00:00.000000Z",
+  "status": "processing"
 }
 ```
 
@@ -166,8 +234,10 @@ GET /api/import-status
 ```json
 {
   "total_records": 3504,
-  "latest_import": "2024-10-02T20:07:04.000000Z",
-  "status": "completed"
+  "latest_import": "2025-10-03T12:12:58.000000Z",
+  "status": "completed",
+  "formatted_latest_import": "2025-10-03 12:12:58",
+  "is_data_available": true
 }
 ```
 
@@ -314,6 +384,37 @@ Use the provided Postman collection (`postman/Stock Manager API.postman_collecti
 2. Check import status via API
 3. Test stock analysis endpoints with different date ranges
 4. Verify background processing with large files
+
+## Development Best Practices
+
+### Code Organization
+
+- **Controllers**: Handle HTTP requests and delegate to services
+- **Services**: Contain business logic and orchestrate operations
+- **Repositories**: Handle data access and database operations
+- **Resources**: Format API responses consistently
+- **Requests**: Validate incoming data with custom rules
+
+### Error Handling
+
+- Use specific exceptions for different error scenarios
+- Implement proper HTTP status codes
+- Provide meaningful error messages
+- Log errors for debugging
+
+### Testing Strategy
+
+- Unit tests for services and repositories
+- Feature tests for API endpoints
+- Integration tests for file processing
+- Mock external dependencies
+
+### Performance Considerations
+
+- Use database indexes for frequently queried columns
+- Implement caching for expensive operations
+- Optimize database queries
+- Use background jobs for heavy processing
 
 ## Troubleshooting
 
